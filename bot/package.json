@@ -1,5 +1,5 @@
 {
-  "name": "cars",
+  "name": "subscriber-bot",
   "private": true,
   "scripts": {
     "deploy": "tgcloud push",

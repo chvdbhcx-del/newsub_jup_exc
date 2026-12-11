@@ -8,7 +8,7 @@ function isMember(m) {
 }
 
 export default async function (upd, ctx) {
-  if (upd.chat.type !== 'channel' || !isOurChannel(upd.chat)) return;
+  if (upd.chat.type !== 'channel' || !(await isOurChannel(upd.chat))) return;
   if (isMember(upd.old_chat_member) || !isMember(upd.new_chat_member)) return;
   const user = upd.new_chat_member.user;
   if (user.is_bot) return;

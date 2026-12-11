@@ -2,10 +2,13 @@
 
 Два бота на **Telegram Serverless** (код работает на серверах Telegram, свой сервер не нужен):
 
-| Папка | Бот | Канал |
-|---|---|---|
-| `cars/` | @CarsExcellentHolding_Ltd_upd_bot | @CarsExcellentHolding_Ltd |
-| `jupiter/` | @jupiter_auto_upd_bot | @jupiter_auto |
+| Бот | Канал |
+|---|---|
+| @CarsExcellentHolding_Ltd_upd_bot | @CarsExcellentHolding_Ltd |
+| @jupiter_auto_upd_bot | @jupiter_auto |
+
+Код один (папка `bot/`) и деплоится в оба бота. Каждый бот сам определяет свой канал по своему username
+(`bot/tgcloud/lib/config.js`, `CHANNEL_BY_BOT`), поэтому от того, какой токен в каком секрете, ничего не зависит.
 
 Уведомление в группу: `@marina +380501234567 / в 12:46 / канал @jupiter_auto` (время по Киеву).
 
@@ -23,12 +26,11 @@ Telegram не отдаёт ботам номера. Бот получает но
 ## Деплой
 Каждый push в `main` деплоит оба бота через GitHub Actions (`.github/workflows/deploy.yml`).
 Нужны секреты репозитория (Settings → Secrets and variables → Actions):
-* `TGCLOUD_TOKEN_CARS` — токен `app…:…` для бота cars (из BotFather → Serverless);
-* `TGCLOUD_TOKEN_JUPITER` — то же для jupiter.
+* `TGCLOUD_TOKEN_CARS` и `TGCLOUD_TOKEN_JUPITER` — токены `app…:…` двух ботов (из BotFather → Serverless).
 
 Привязать группу из GitHub: Actions → Deploy bots → Run workflow → `group_id`.
 
 ## Настройки
-`<бот>/tgcloud/lib/config.js`: канал, часовой пояс, ID админов, которые могут выполнять `/bind`.
+`bot/tgcloud/lib/config.js`: какой бот какой канал обслуживает, часовой пояс, ID админов, которые могут выполнять `/bind`.
 
-Локально: `cd cars && npm install && TGCLOUD_TOKEN=app…:… npx tgcloud push`.
+Локально: `cd bot && npm install && TGCLOUD_TOKEN=app…:… npx tgcloud push`.

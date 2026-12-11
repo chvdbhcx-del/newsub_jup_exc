@@ -1,9 +1,10 @@
 // Разовая настройка: находит группу для уведомлений по ID и привязывает её.
 import { api, BotApiError } from 'sdk';
-import { CHANNEL } from '../lib/config.js';
-import { setNotifyChat } from '../lib/util.js';
+import { setNotifyChat, getChannel } from '../lib/util.js';
 
 export default async function (input, ctx) {
+  const CHANNEL = await getChannel();
+  console.log('bot channel:', CHANNEL);
   const raw = String(input.id).replace(/^-?(100)?/, '');
   const candidates = [...new Set([String(input.id), `-100${raw}`, `-${raw}`])];
   for (const id of candidates) {

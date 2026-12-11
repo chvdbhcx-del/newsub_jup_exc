@@ -1,5 +1,18 @@
-import { kv } from 'sdk';
-import { CHANNEL, TIME_ZONE } from './config.js';
+import { api, kv } from 'sdk';
+import { CHANNEL_BY_BOT, TIME_ZONE } from './config.js';
+
+// Канал этого бота по его username.
+export async function getChannel() {
+  let me = await kv.get('me');
+  if (!me) {
+    const r = await api.getMe();
+    me = { username: r.username };
+    await kv.set('me', me);
+  }
+  const ch = CHANNEL_BY_BOT[(me.username || '').toLowerCase()];
+  if (!ch) throw new Error(`Бот @${me.username} не указан в CHANNEL_BY_BOT (lib/config.js)`);
+  return ch;
+}
 
 export const CONTACT_KB = {
   keyboard: [[{ text: '📱 Поделиться номером', request_contact: true }]],
@@ -7,8 +20,8 @@ export const CONTACT_KB = {
   one_time_keyboard: true,
 };
 
-export function isOurChannel(chat) {
-  return (chat.username || '').toLowerCase() === CHANNEL.toLowerCase();
+export async function isOurChannel(chat) {
+  return (chat.username || '').toLowerCase() === (await getChannel()).toLowerCase();
 }
 
 export function esc(s) {

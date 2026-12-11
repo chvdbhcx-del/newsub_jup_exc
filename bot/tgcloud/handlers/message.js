@@ -1,7 +1,7 @@
 // Личка: приём номера и /start. Группа: /bind и /chatid.
 import { api, BotApiError } from 'sdk';
-import { CHANNEL, ADMINS } from '../lib/config.js';
-import { CONTACT_KB, savePhone, popPending, setNotifyChat } from '../lib/util.js';
+import { ADMINS } from '../lib/config.js';
+import { CONTACT_KB, savePhone, popPending, setNotifyChat, getChannel } from '../lib/util.js';
 
 const cmd = (text) => (text || '').split(/\s+/)[0].split('@')[0].toLowerCase();
 
@@ -48,6 +48,7 @@ export default async function (message, ctx) {
   }
 
   if (!private_ && c === '/bind') {
+    const CHANNEL = await getChannel();
     // Привязать группу может только админ канала.
     let ok = ADMINS.includes(message.from.id);
     if (!ok) try {

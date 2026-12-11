@@ -3,7 +3,7 @@ import { api, BotApiError } from 'sdk';
 import { isOurChannel, channelLabel, getPhone, addPending, CONTACT_KB } from '../lib/util.js';
 
 export default async function (req, ctx) {
-  if (!isOurChannel(req.chat)) return;
+  if (!(await isOurChannel(req.chat))) return;
   const user = req.from;
 
   if (await getPhone(user.id)) {           // номер уже знаем — пускаем сразу
