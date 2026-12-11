@@ -49,4 +49,7 @@ jobs:
         run: npx tgcloud webhook sync
       - name: Bind notification group
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.group_id != '' }}
-        run: npx tgcloud run tasks/setup_group "{ id: '${{ inputs.group_id }}' }"
+        env:
+          GROUP_ID: ${{ inputs.group_id }}
+        run: |
+          npx tgcloud run tasks/setup_group "{ \"id\": \"$GROUP_ID\" }"
