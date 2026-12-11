@@ -1,4 +1,4 @@
-// Диагностика: права бота в канале и состояние вебхука.
+// Диагностика: права бота в канале (вебхук смотрите через `tgcloud webhook`).
 import { api, BotApiError } from 'sdk';
 import { getChannel, getNotifyChat } from '../lib/util.js';
 
@@ -12,6 +12,4 @@ export default async function (input, ctx) {
   } catch (e) {
     console.log('getChatMember failed:', e instanceof BotApiError ? e.description : String(e));
   }
-  const wh = await api.getWebhookInfo();
-  console.log('webhook:', JSON.stringify({ ...wh, url: wh.url ? 'set' : '' }));
 }
