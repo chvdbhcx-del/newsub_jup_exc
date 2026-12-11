@@ -14,12 +14,6 @@ export async function getChannel() {
   return ch;
 }
 
-export const CONTACT_KB = {
-  keyboard: [[{ text: '📱 Поделиться номером', request_contact: true }]],
-  resize_keyboard: true,
-  one_time_keyboard: true,
-};
-
 export async function isOurChannel(chat) {
   return (chat.username || '').toLowerCase() === (await getChannel()).toLowerCase();
 }
@@ -62,21 +56,5 @@ export function hhmm(unix) {
   }
 }
 
-export const getPhone = (userId) => kv.get(`phone:${userId}`);
-export const savePhone = (userId, phone) => kv.set(`phone:${userId}`, phone);
 export const getNotifyChat = () => kv.get('notify_chat');
 export const setNotifyChat = (chatId) => kv.set('notify_chat', chatId);
-
-export async function addPending(userId, chatId) {
-  for (;;) {
-    const cur = await kv.get(`pending:${userId}`);
-    const next = [...new Set([...(cur || []), chatId])];
-    if ((await kv.compareAndSwap(`pending:${userId}`, cur, next, { ttl: 7 * 86400 })).ok) return;
-  }
-}
-
-export async function popPending(userId) {
-  const cur = await kv.get(`pending:${userId}`, { consistent: true });
-  if (cur) await kv.delete(`pending:${userId}`);
-  return cur || [];
-}
