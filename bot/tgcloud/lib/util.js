@@ -39,21 +39,45 @@ function lastSundayUtc(year, month) {
   return d.getTime();
 }
 
-// unix-секунды -> "ЧЧ:ММ" по Киеву
-export function hhmm(unix) {
+const p2 = (n) => String(n).padStart(2, '0');
+
+// Части даты/времени по Киеву для unix-секунд.
+function localParts(unix) {
   const date = new Date(unix * 1000);
   try {
-    return new Intl.DateTimeFormat('ru-RU', {
-      timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false,
-    }).format(date);
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+      timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(date).map((x) => [x.type, x.value]));
+    if (!parts.year) throw new Error('no Intl');
+    return { y: parts.year, m: parts.month, d: parts.day, hh: parts.hour === '24' ? '00' : parts.hour, mm: parts.minute };
   } catch {
     // Запасной вариант без Intl: Киев UTC+2, летом UTC+3.
     const y = date.getUTCFullYear();
     const summer = date.getTime() >= lastSundayUtc(y, 2) && date.getTime() < lastSundayUtc(y, 9);
-    const local = new Date(date.getTime() + (summer ? 3 : 2) * 3600e3);
-    const p = (n) => String(n).padStart(2, '0');
-    return `${p(local.getUTCHours())}:${p(local.getUTCMinutes())}`;
+    const l = new Date(date.getTime() + (summer ? 3 : 2) * 3600e3);
+    return { y: String(l.getUTCFullYear()), m: p2(l.getUTCMonth() + 1), d: p2(l.getUTCDate()),
+             hh: p2(l.getUTCHours()), mm: p2(l.getUTCMinutes()) };
   }
+}
+
+// unix-секунды -> "ЧЧ:ММ" по Киеву
+export function hhmm(unix) {
+  const p = localParts(unix);
+  return `${p.hh}:${p.mm}`;
+}
+
+// unix-секунды -> "YYYY-MM-DD" по Киеву
+export function kyivDay(unix) {
+  const p = localParts(unix);
+  return `${p.y}-${p.m}-${p.d}`;
+}
+
+// Сдвиг дня "YYYY-MM-DD" на n дней.
+export function addDays(day, n) {
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 
 export const getNotifyChat = () => kv.get('notify_chat');

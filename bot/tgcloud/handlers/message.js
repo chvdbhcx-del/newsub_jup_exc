@@ -1,7 +1,8 @@
 // Команды в группе: /bind — привязать группу для уведомлений, /chatid — показать ID чата.
 import { api, BotApiError } from 'sdk';
 import { ADMINS } from '../lib/config.js';
-import { setNotifyChat, getChannel } from '../lib/util.js';
+import { setNotifyChat, getChannel, kyivDay, addDays } from '../lib/util.js';
+import { summaryText, periodText, parseDay } from '../lib/stats.js';
 
 const cmd = (text) => (text || '').split(/\s+/)[0].split('@')[0].toLowerCase();
 
@@ -14,6 +15,33 @@ export default async function (message, ctx) {
 
   if (c === '/chatid') {
     await reply(message, `ID этого чата: ${message.chat.id}`);
+    return;
+  }
+
+  if (c === '/stats' || c === '/days') {
+    if (!ADMINS.includes(message.from?.id)) {
+      if (message.chat.type === 'private') await reply(message, 'Статистика доступна только админам.');
+      return;
+    }
+    const channel = await getChannel();
+    const today = kyivDay(message.date);
+    const args = (message.text || '').trim().split(/\s+/).slice(1);
+    let text;
+    if (c === '/days') {
+      const n = Math.min(Math.max(parseInt(args[0], 10) || 7, 1), 92);
+      text = await periodText(channel, addDays(today, -(n - 1)), today);
+    } else if (args.length) {
+      const from = parseDay(args[0], today);
+      const to = args[1] ? parseDay(args[1], today) : today;
+      if (!from || !to) {
+        await reply(message, 'Формат: /stats 01.12 10.12 (или /stats 01.12 — до сегодня)');
+        return;
+      }
+      text = await periodText(channel, from, to);
+    } else {
+      text = await summaryText(channel, message.date);
+    }
+    await reply(message, text);
     return;
   }
 

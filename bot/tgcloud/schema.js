@@ -1,10 +1,13 @@
-import { table, integer, text } from 'sdk/db';
+import { table, integer, text, index } from 'sdk/db';
 
-// Your database tables go here as named exports. Deploying this file registers the
-// schema; applying the changes (a migration) updates the database.
-
-// Uncomment to define your first table:
-// export const users = table('users', {
-//   id:   integer('id').primaryKey({ autoIncrement: true }),
-//   name: text('name').notNull(),
-// });
+// Подписки и отписки канала — для статистики.
+export const events = table('events', {
+  id:       integer('id').primaryKey({ autoIncrement: true }),
+  ts:       integer('ts').notNull(),          // unix-секунды
+  day:      text('day').notNull(),            // YYYY-MM-DD по Киеву
+  kind:     text('kind').notNull(),           // 'join' | 'leave'
+  userId:   integer('user_id').notNull(),
+  username: text('username'),
+}, (t) => ({
+  dayIdx: index('idx_events_day').on(t.day),
+}));
