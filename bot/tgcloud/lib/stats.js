@@ -1,11 +1,12 @@
 // Статистика подписок/отписок.
 import { db, sql } from 'sdk/db';
 import { events } from '../schema.js';
-import { kyivDay, addDays } from './util.js';
+import { kyivDay, addDays, hhmm, esc } from './util.js';
 
 export async function recordEvent(kind, user, ts) {
   await db.insert(events).values({
     ts, day: kyivDay(ts), kind, userId: user.id, username: user.username || null,
+    name: [user.first_name, user.last_name].filter(Boolean).join(' ') || null,
   }).run();
 }
 
@@ -32,6 +33,25 @@ export async function total(from, to) {
 export async function firstDay() {
   const r = await db.get(sql`SELECT min(day) AS d FROM events`);
   return r?.d || null;
+}
+
+// Список событий за [from, to] по дням: { day: [{ kind, ts, label }] }
+async function peopleByDay(from, to) {
+  const rows = await db.all(sql`
+    SELECT day, ts, kind, user_id AS uid, username, name
+    FROM events WHERE day >= ${from} AND day <= ${to}
+    ORDER BY ts`);
+  const map = {};
+  for (const r of rows) {
+    const label = r.username ? '@' + r.username
+      : `<a href="tg://user?id=${r.uid}">${esc(r.name || 'без имени')}</a>`;
+    (map[r.day] ||= []).push({ kind: r.kind, ts: r.ts, label });
+  }
+  return map;
+}
+
+function peopleLines(list) {
+  return list.map((e) => `  ${e.kind === 'join' ? '➕' : '➖'} ${e.label} — ${hhmm(e.ts)}`);
 }
 
 const fmtDay = (day) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
@@ -62,31 +82,34 @@ export async function summaryText(channel, now) {
     total(addDays(today, -29), today),
     total('0000-00-00', '9999-99-99'),
   ]);
+  const todayPeople = (await peopleByDay(today, today))[today] || [];
   return [
-    `📊 Статистика @${channel}`,
+    `📊 Статистика @${esc(channel)}`,
     `Сегодня: ${line(t)}`,
     `Вчера: ${line(y)}`,
     `7 дней: ${line(w)}`,
     `30 дней: ${line(mo)}`,
     `Всего${since ? ` с ${fmtDay(since)}` : ''}: ${line(all)}`,
+    ...(todayPeople.length ? ['', '<b>Сегодня:</b>', ...peopleLines(todayPeople)] : []),
     '',
-    'Подписались / отписались. По дням: /days 14, за период: /stats 01.12 10.12',
+    '➕ подписался, ➖ отписался. По дням: /days 14, за период: /stats 01.12 10.12',
   ].join('\n');
 }
 
-export async function periodText(channel, from, to) {
+export async function periodText(channel, from, to, withPeople = true) {
   if (from > to) [from, to] = [to, from];
   const days = [];
   for (let d = from; d <= to && days.length < 92; d = addDays(d, 1)) days.push(d);
   const map = await perDay(from, days[days.length - 1]);
+  const people = withPeople ? await peopleByDay(from, days[days.length - 1]) : {};
   let join = 0, leave = 0;
-  const lines = days.map((d) => {
+  const lines = days.flatMap((d) => {
     const v = map[d] || { join: 0, leave: 0 };
     join += v.join; leave += v.leave;
-    return `${fmtDay(d)}: ${line(v)}`;
+    return [`<b>${fmtDay(d)}</b>: ${line(v)}`, ...peopleLines(people[d] || [])];
   });
   return [
-    `📊 @${channel}, ${fmtDay(from)} – ${fmtDay(days[days.length - 1])}`,
+    `📊 @${esc(channel)}, ${fmtDay(from)} – ${fmtDay(days[days.length - 1])}`,
     `За период: ${line({ join, leave })}`,
     '',
     ...lines,

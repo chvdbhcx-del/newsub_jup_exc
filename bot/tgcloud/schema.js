@@ -8,6 +8,7 @@ export const events = table('events', {
   kind:     text('kind').notNull(),           // 'join' | 'leave'
   userId:   integer('user_id').notNull(),
   username: text('username'),
+  name:     text('name'),                     // имя и фамилия
 }, (t) => ({
   dayIdx: index('idx_events_day').on(t.day),
 }));

@@ -10,6 +10,22 @@ async function reply(message, text) {
   await api.sendMessage({ chat_id: message.chat.id, text });
 }
 
+// HTML-ответ, длинный текст режется по строкам на куски < 4000 символов.
+async function replyLong(message, text) {
+  let chunk = '';
+  const flush = async () => {
+    if (!chunk) return;
+    await api.sendMessage({ chat_id: message.chat.id, text: chunk, parse_mode: 'HTML',
+                            link_preview_options: { is_disabled: true } });
+    chunk = '';
+  };
+  for (const ln of text.split('\n')) {
+    if (chunk.length + ln.length + 1 > 3900) await flush();
+    chunk += (chunk ? '\n' : '') + ln;
+  }
+  await flush();
+}
+
 export default async function (message, ctx) {
   const c = cmd(message.text);
 
@@ -41,7 +57,7 @@ export default async function (message, ctx) {
     } else {
       text = await summaryText(channel, message.date);
     }
-    await reply(message, text);
+    await replyLong(message, text);
     return;
   }
 
