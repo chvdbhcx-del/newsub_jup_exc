@@ -1,0 +1,25 @@
+name: Diagnose bots
+
+on: workflow_dispatch
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        secret: [TGCLOUD_TOKEN_CARS, TGCLOUD_TOKEN_JUPITER]
+    defaults:
+      run:
+        working-directory: bot
+    env:
+      TGCLOUD_TOKEN: ${{ secrets[matrix.secret] }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: mkdir -p .tgcloud && npm ci --no-audit --no-fund
+      - run: npx tgcloud push --force
+      - run: npx tgcloud webhook || true
+      - run: npx tgcloud run tasks/diag "{}"
