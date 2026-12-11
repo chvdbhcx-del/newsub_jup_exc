@@ -1,6 +1,7 @@
 // Диагностика: права бота в канале (вебхук смотрите через `tgcloud webhook`).
 import { api, BotApiError } from 'sdk';
-import { getChannel, getNotifyChat } from '../lib/util.js';
+import { getChannel, getNotifyChat, kyivDay, addDays } from '../lib/util.js';
+import { summaryText, periodText } from '../lib/stats.js';
 
 export default async function (input, ctx) {
   const me = await api.getMe();
@@ -12,4 +13,7 @@ export default async function (input, ctx) {
   } catch (e) {
     console.log('getChatMember failed:', e instanceof BotApiError ? e.description : String(e));
   }
+  const now = Math.floor(Date.now() / 1000);
+  console.log(await summaryText(channel, now));
+  console.log(await periodText(channel, addDays(kyivDay(now), -2), kyivDay(now)));
 }
