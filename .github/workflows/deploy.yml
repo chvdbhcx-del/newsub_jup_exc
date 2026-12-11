@@ -1,0 +1,52 @@
+name: Deploy bots to Telegram Serverless
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      group_id:
+        description: "ID группы для уведомлений (необязательно: привязать группу после деплоя)"
+        required: false
+
+concurrency: deploy-${{ github.ref }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bot: cars        # @CarsExcellentHolding_Ltd
+            secret: TGCLOUD_TOKEN_CARS
+          - bot: jupiter     # @jupiter_auto
+            secret: TGCLOUD_TOKEN_JUPITER
+    defaults:
+      run:
+        working-directory: ${{ matrix.bot }}
+    env:
+      TGCLOUD_TOKEN: ${{ secrets[matrix.secret] }}
+    steps:
+      - name: Check token secret
+        run: |
+          if [ -z "$TGCLOUD_TOKEN" ]; then
+            echo "::error::Добавьте секрет ${{ matrix.secret }} (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Init tgcloud state
+        run: mkdir -p .tgcloud
+      - run: npm ci --no-audit --no-fund
+      - name: Push code (repo is the source of truth)
+        run: npx tgcloud push --force
+      - name: Apply safe schema changes
+        run: npx tgcloud migrate --safe
+      - name: Sync webhook with handlers
+        run: npx tgcloud webhook sync
+      - name: Bind notification group
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.group_id != '' }}
+        run: npx tgcloud run tasks/setup_group "{ id: '${{ inputs.group_id }}' }"
